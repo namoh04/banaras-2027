@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KASHI // 2027.01.01 — VIRTUAL YATRA</title>
+  <!-- Google Fonts: Cormorant Garamond & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-obsidian: #08070d;
+      --glass: rgba(14, 11, 20, 0.72);
+      --glass-border: rgba(212, 175, 55, 0.28);
+      --gold: #e6c15c;
+      --saffron: #ff8c38;
+      --crimson: #b81d38;
+      --text: #f5f3ef;
+      --muted: #a6a0b0;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-obsidian);
+      color: var(--text);
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+
+    /* Subtle top-left location badge */
+    .location-badge {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 10;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 0.3s ease;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--saffron);
+      box-shadow: 0 0 10px var(--saffron);
+      animation: pulse 1.8s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    /* Top-right Hide UI toggle */
+    .ui-toggle {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 20;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--glass);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(12px);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      transition: all 0.22s ease;
+    }
+
+    .ui-toggle:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Sanctum micro-action buttons (only visible in Mahadev view) */
+    .sanctum-actions {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: none;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: max-content;
+      max-width: 92vw;
+    }
+
+    .sanctum-actions.visible {
+      display: flex;
+    }
+
+    .micro-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(24, 15, 20, 0.82);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      color: var(--gold);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .micro-btn:hover {
+      background: rgba(184, 29, 56, 0.35);
+      border-color: var(--gold);
+      color: #fff;
+    }
+
+    /* Clean Bottom Floating Pill Dock */
+    .dock {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+      max-width: 96vw;
+      overflow-x: auto;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .dock-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      padding: 9px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.22s ease;
+    }
+
+    .dock-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .dock-btn.active {
+      color: #0b080e;
+      background: linear-gradient(135deg, var(--gold), var(--saffron));
+      font-weight: 600;
+      box-shadow: 0 0 18px rgba(230, 193, 92, 0.45);
+    }
+
+    .dock-btn.question-btn {
+      color: #ffd0d8;
+      border: 1px solid rgba(184, 29, 56, 0.55);
+      background: rgba(184, 29, 56, 0.25);
+    }
+
+    .dock-btn.question-btn:hover {
+      background: rgba(184, 29, 56, 0.5);
+      color: #fff;
+    }
+
+    .ui-hidden .location-badge,
+    .ui-hidden .dock,
+    .ui-hidden .sanctum-actions,
+    .ui-hidden .hint-toast {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    /* Subtle floating hint */
+    .hint-toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(10, 8, 16, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    /* ==================== FINAL QUESTION & DOSSIER OVERLAY ==================== */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(6, 5, 10, 0.68);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .overlay.open {
+      display: flex;
+      animation: fadeIn 0.35s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      background: rgba(16, 12, 22, 0.9);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.8);
+      position: relative;
+      text-align: center;
+    }
+
+    .close-modal {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .close-modal:hover {
+      color: var(--gold);
+    }
+
+    .modal-tag {
+      display: inline-block;
+      font-size: 0.64rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-family: "Cormorant Garamond", serif;
+      font-size: clamp(1.75rem, 4.5vw, 2.35rem);
+      font-weight: 600;
+      line-height: 1.2;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+
+    .modal-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .contract-arena {
+      position: relative;
+      min-height: 128px;
+      border-radius: 12px;
+      border: 1px dashed rgba(230, 193, 92, 0.22);
+      background: rgba(0, 0, 0, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      overflow: hidden;
+      padding: 16px;
+    }
+
+    .btn-yes {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      padding: 13px 26px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 224, 150, 0.65);
+      background: linear-gradient(135deg, #d92646, #8c1228);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(217, 38, 70, 0.5);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-yes:hover {
+      box-shadow: 0 0 36px rgba(230, 193, 92, 0.55);
+    }
+
+    .btn-no {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      padding: 12px 24px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(30, 26, 36, 0.85);
+      color: var(--muted);
+      cursor: pointer;
+      transition: left 0.16s ease, top 0.16s ease;
+    }
+
+    .btn-no.runaway {
+      position: absolute;
+      margin: 0;
+      color: #fda4af;
+      border-color: rgba(217, 38, 70, 0.5);
+    }
+
+    .modal-log {
+      margin-top: 12px;
+      font-size: 0.7rem;
+      color: var(--saffron);
+      min-height: 18px;
+    }
+
+    .dossier-text {
+      text-align: left;
+      font-family: "Cormorant Garamond", serif;
+      font-size: 1.18rem;
+      line-height: 1.58;
+      font-style: italic;
+      color: #f4f1ea;
+      background: rgba(184, 29, 56, 0.12);
+      border-left: 3px solid var(--gold);
+      padding: 16px 18px;
+      border-radius: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="webgl-container"></div>
+
+  <div class="location-badge">
+    <span class="live-dot"></span>
+    <span id="location-text">KASHI // GANGA GHATS</span>
+  </div>
+
+  <button id="ui-toggle" class="ui-toggle" title="Toggle UI" aria-label="Toggle UI">👁</button>
+  <div id="hint-toast" class="hint-toast">Drag to look around · Tap river to float a diya</div>
+
+  <!-- Mahadev Sanctum Interactive Controls -->
+  <div id="sanctum-actions" class="sanctum-actions">
+    <button id="btn-flowers" class="micro-btn" type="button">Offer Flowers</button>
+    <button id="btn-bell" class="micro-btn" type="button">Ring Bell</button>
+    <button id="btn-aarti" class="micro-btn" type="button">Toggle Aarti Lamp</button>
+  </div>
+
+  <!-- Bottom Floating Pill Dock -->
+  <nav class="dock" aria-label="Navigation">
+    <button class="dock-btn active" data-view="ghats" type="button">Ghats</button>
+    <button class="dock-btn" data-view="mahadev" type="button">Mahadev</button>
+    <button class="dock-btn" data-view="aarti" type="button">Aarti</button>
+    <button id="btn-diya" class="dock-btn" type="button">Offer Diya</button>
+    <button id="btn-question" class="dock-btn question-btn" type="button">Question</button>
+  </nav>
+
+  <!-- Integrated Question & Dossier Overlay -->
+  <div id="overlay" class="overlay">
+    <div class="modal-card">
+      <button id="close-modal" class="close-modal" type="button" aria-label="Close">×</button>
+
+      <div id="question-view">
+        <span class="modal-tag">NAGPUR → DELHI // 2027.01.01</span>
+        <h2 class="modal-title">Will you be with me forever—without masks, through every distance?</h2>
+        <p class="modal-sub">We couldn't make it to Banaras together this New Year, so I built a piece of Kashi right here for you.</p>
+
+        <div id="contract-arena" class="contract-arena">
+          <button id="btn-yes" class="btn-yes" type="button">YES, FOREVER</button>
+          <button id="btn-no" class="btn-no" type="button">NO</button>
+        </div>
+
+        <div id="modal-log" class="modal-log"></div>
+      </div>
+
+      <div id="dossier-view" class="hidden">
+        <span class="modal-tag">PROTOCOL LOCKED // 0.00 KM</span>
+        <h2 class="modal-title">Har Har Mahadev ✨</h2>
+        <div class="dossier-text">
+          “I am so, truly sorry that I couldn’t call you at 12:00 AM. I was feeling a bit ill and fell asleep by accident, and it hurts knowing I missed the exact second our first New Year began. You are always my first priority.<br /><br />
+          Thank you for understanding me the way you do. With you, I don’t want to wear a mask—I just want to be completely myself, and I want you without any mask too. Next time, we’re visiting Banaras for real, hand in hand.<br /><br />
+          <strong style="color: #e6c15c; font-style: normal;">Happy New Year to my most favourite person.</strong>”
+        </div>
+        <button id="btn-back-kashi" class="micro-btn" type="button">Return to Kashi</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* ==================== THREE.JS SCENE SETUP ==================== */
+      const container = document.getElementById("webgl-container");
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0c0714);
+      scene.fog = new THREE.FogExp2(0x160c14, 0.0068);
+
+      const camera = new THREE.PerspectiveCamera(
+        50,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        650
+      );
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.24;
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI * 0.495;
+      controls.minDistance = 4.5;
+      controls.maxDistance = 120;
+
+      /* ==================== PROCEDURAL HIGH-RES PBR TEXTURES ==================== */
+      function createSandstoneTexture() {
+        const c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext("2d");
+
+        const grad = ctx.createLinearGradient(0, 0, 0, 512);
+        grad.addColorStop(0, "#8c5b3b");
+        grad.addColorStop(0.6, "#75482e");
+        grad.addColorStop(1, "#3b2316");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        ctx.strokeStyle = "rgba(28, 15, 8, 0.55)";
+        ctx.lineWidth = 3;
+        for (let y = 0; y < 512; y += 64) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(512, y);
+          ctx.stroke();
+          const offset = ((y / 64) % 2) * 64;
+          for (let x = offset; x < 512; x += 128) {
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, y + 64);
+            ctx.stroke();
+          }
+        }
+
+        for (let i = 0; i < 4200; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 512;
+          ctx.fillStyle = Math.random() > 0.5 ? "rgba(24,12,6,0.16)" : "rgba(225,175,130,0.12)";
+          ctx.fillRect(x, y, Math.random() * 3 + 1, Math.random() * 3 + 1);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createFacadeTexture() {
+        const c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext("2d");
+
+        ctx.fillStyle = "#6e442c";
+        ctx.fillRect(0, 0, 512, 512);
+
+        ctx.fillStyle = "#4d2d1b";
+        for (let y = 0; y < 512; y += 128) {
+          ctx.fillRect(0, y, 512, 12);
+          ctx.fillRect(0, y + 116, 512, 12);
+        }
+
+        for (let row = 0; row < 4; row++) {
+          for (let col = 0; col < 4; col++) {
+            const wx = col * 128 + 34;
+            const wy = row * 128 + 26;
+            const lit = (row + col * 2) % 3 !== 0;
+
+            ctx.fillStyle = "#2b160c";
+            ctx.fillRect(wx - 6, wy - 6, 72, 82);
+
+            if (lit) {
+              const wg = ctx.createRadialGradient(wx + 30, wy + 34, 4, wx + 30, wy + 34, 44);
+              wg.addColorStop(0, "#ffe49e");
+              wg.addColorStop(0.55, "#ff9e38");
+              wg.addColorStop(1, "#5c2708");
+              ctx.fillStyle = wg;
+            } else {
+              ctx.fillStyle = "#140c0a";
+            }
+
+            ctx.beginPath();
+            ctx.arc(wx + 30, wy + 28, 28, Math.PI, 0);
+            ctx.lineTo(wx + 58, wy + 70);
+            ctx.lineTo(wx + 2, wy + 70);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = "#3a2013";
+            ctx.lineWidth = 3;
+            for (let b = 0; b < 5; b++) {
+              ctx.beginPath();
+              ctx.moveTo(wx + 8 + b * 11, wy + 52);
+              ctx.lineTo(wx + 8 + b * 11, wy + 70);
+              ctx.stroke();
+            }
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createGraniteTexture() {
+        const c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext("2d");
+
+        ctx.fillStyle = "#0e0f14";
+        ctx.fillRect(0, 0, 512, 512);
+
+        for (let i = 0; i < 60; i++) {
+          ctx.strokeStyle = i % 3 === 0 ? "rgba(180,190,210,0.08)" : "rgba(255,210,160,0.04)";
+          ctx.lineWidth = Math.random() * 2 + 0.5;
+          ctx.beginPath();
+          let x = Math.random() * 512;
+          let y = Math.random() * 512;
+          ctx.moveTo(x, y);
+          for (let s = 0; s < 5; s++) {
+            x += (Math.random() - 0.5) * 90;
+            y += (Math.random() - 0.5) * 90;
+            ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        for (let i = 0; i < 2400; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.35)";
+          ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createGlowSpriteTexture() {
+        const c = document.createElement("canvas");
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext("2d");
+        const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+        grad.addColorStop(0, "rgba(255, 240, 190, 0.95)");
+        grad.addColorStop(0.28, "rgba(255, 165, 65, 0.55)");
+        grad.addColorStop(0.65, "rgba(200, 75, 20, 0.16)");
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(c);
+      }
+
+      const sandstoneTex = createSandstoneTexture();
+      const facadeTex = createFacadeTexture();
+      const graniteTex = createGraniteTexture();
+      const glowTex = createGlowSpriteTexture();
+
+      /* ==================== TWILIGHT GRADIENT SKY DOME ==================== */
+      const skyGeo = new THREE.SphereGeometry(290, 32, 24);
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: {
+          topColor: { value: new THREE.Color(0x070818) },
+          midColor: { value: new THREE.Color(0x281838) },
+          horizonColor: { value: new THREE.Color(0xd96b27) }
+        },
+        vertexShader: `
+          varying vec3 vWorldPos;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 topColor;
+          uniform vec3 midColor;
+          uniform vec3 horizonColor;
+          varying vec3 vWorldPos;
+          void main() {
+            float h = normalize(vWorldPos).y;
+            float t1 = smoothstep(-0.04, 0.24, h);
+            float t2 = smoothstep(0.18, 0.72, h);
+            vec3 col = mix(horizonColor, midColor, t1);
+            col = mix(col, topColor, t2);
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+      scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+      /* ==================== LIGHTING ==================== */
+      scene.add(new THREE.AmbientLight(0x302242, 1.15));
+      scene.add(new THREE.HemisphereLight(0x523b78, 0x4a2210, 1.05));
+
+      const moonLight = new THREE.DirectionalLight(0xc8d8ff, 0.55);
+      moonLight.position.set(-55, 65, -80);
+      scene.add(moonLight);
+
+      const horizonGlow = new THREE.DirectionalLight(0xff9f45, 0.95);
+      horizonGlow.position.set(18, 16, -90);
+      scene.add(horizonGlow);
+
+      /* ==================== SHARED MATERIALS ==================== */
+      const sandstoneMat = new THREE.MeshStandardMaterial({
+        map: sandstoneTex,
+        bumpMap: sandstoneTex,
+        bumpScale: 0.25,
+        roughness: 0.88,
+        metalness: 0.08
+      });
+      const facadeMat = new THREE.MeshStandardMaterial({
+        map: facadeTex,
+        bumpMap: facadeTex,
+        bumpScale: 0.2,
+        roughness: 0.82,
+        metalness: 0.06
+      });
+      const darkStoneMat = new THREE.MeshStandardMaterial({
+        map: sandstoneTex,
+        color: 0x5c3c29,
+        roughness: 0.92
+      });
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xf0c27b,
+        roughness: 0.22,
+        metalness: 0.92,
+        emissive: 0x6e440d,
+        emissiveIntensity: 0.45
+      });
+      const glowSpriteMat = new THREE.SpriteMaterial({
+        map: glowTex,
+        color: 0xffb35c,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      /* ==================== SCENE GROUPS ==================== */
+      const riverfrontGroup = new THREE.Group();
+      scene.add(riverfrontGroup);
+
+      const sanctumGroup = new THREE.Group();
+      sanctumGroup.position.set(0, 0, -48);
+      sanctumGroup.visible = false;
+      scene.add(sanctumGroup);
+
+      /* ==================== FLOWING GANGA WATER ==================== */
+      const waterGeo = new THREE.PlaneGeometry(240, 180, 96, 72);
+      waterGeo.rotateX(-Math.PI / 2);
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x101830,
+        roughness: 0.14,
+        metalness: 0.85,
+        emissive: 0x1a0c18,
+        emissiveIntensity: 0.35
+      });
+      const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.position.set(0, 0, 38);
+      riverfrontGroup.add(waterMesh);
+      const waterPos = waterGeo.attributes.position;
+
+      /* ==================== CRESCENT BANARAS GHATS & SHIKHARAS ==================== */
+      const flags = [];
+      const ghatSegments = 20;
+      for (let i = 0; i < ghatSegments; i++) {
+        const t = i / (ghatSegments - 1) - 0.5;
+        const x = t * 124;
+        const zCurve = -12 + Math.abs(t) * Math.abs(t) * 62;
+        const rotY = -t * 0.46;
+
+        const ghat = new THREE.Group();
+        ghat.position.set(x, 0, zCurve);
+        ghat.rotation.y = rotY;
+
+        for (let s = 0; s < 5; s++) {
+          const step = new THREE.Mesh(
+            new THREE.BoxGeometry(7.0, 0.88, 3.2),
+            s % 2 === 0 ? sandstoneMat : darkStoneMat
+          );
+          step.position.set(0, s * 0.8 + 0.15, -s * 2.1);
+          ghat.add(step);
+        }
+
+        const bHeight = 7.5 + (Math.sin(i * 1.9) * 0.5 + 0.5) * 10;
+        const building = new THREE.Mesh(
+          new THREE.BoxGeometry(6.6, bHeight, 6.4),
+          i % 2 === 0 ? facadeMat : sandstoneMat
+        );
+        building.position.set(0, 4.0 + bHeight / 2, -13.1);
+        ghat.add(building);
+
+        if (i % 2 === 0) {
+          const dome = new THREE.Mesh(new THREE.ConeGeometry(1.85, 4.6, 8), sandstoneMat);
+          dome.position.set(0, 4.0 + bHeight + 2.2, -13.1);
+          ghat.add(dome);
+
+          const flag = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.8, 0.7),
+            new THREE.MeshBasicMaterial({
+              color: i % 4 === 0 ? 0xff6b00 : 0xc62828,
+              side: THREE.DoubleSide
+            })
+          );
+          flag.position.set(0.9, 4.0 + bHeight + 4.9, -13.1);
+          ghat.add(flag);
+          flags.push({ mesh: flag, phase: i * 0.7 });
+        }
+
+        if (i % 4 === 2) {
+          const gLight = new THREE.PointLight(0xff9c38, 1.85, 30);
+          gLight.position.set(0, 3.4, -2.5);
+          ghat.add(gLight);
+
+          const halo = new THREE.Sprite(glowSpriteMat);
+          halo.position.set(0, 3.4, -2.2);
+          halo.scale.set(6.5, 6.5, 1);
+          ghat.add(halo);
+        }
+
+        riverfrontGroup.add(ghat);
+      }
+
+      /* ==================== DASHASHWAMEDH AARTI STANDS ==================== */
+      const aartiStands = [];
+      for (let i = -2; i <= 2; i++) {
+        const pivot = new THREE.Group();
+        pivot.position.set(i * 4.5, 2.2, -10);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 3.8, 8), goldMat);
+        pole.position.y = 1.9;
+        pivot.add(pole);
+
+        const flame = new THREE.Mesh(
+          new THREE.ConeGeometry(0.38, 1.25, 10),
+          new THREE.MeshBasicMaterial({ color: 0xffb347 })
+        );
+        flame.position.y = 4.2;
+        pivot.add(flame);
+
+        const light = new THREE.PointLight(0xff8c2b, 2.4, 24);
+        light.position.y = 4.2;
+        pivot.add(light);
+
+        riverfrontGroup.add(pivot);
+        aartiStands.push({ pivot, flame, light, phase: i * 0.9 });
+      }
+
+      /* ==================== FLOATING DIYAS & RIPPLES ==================== */
+      const diyas = [];
+      const ripples = [];
+
+      function spawnDiya(x, z, dropFromHeight = 0) {
+        const g = new THREE.Group();
+        const leaf = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 0.42, 0.08, 10),
+          new THREE.MeshStandardMaterial({ color: 0x2e4c28, roughness: 0.9 })
+        );
+        g.add(leaf);
+
+        const bowl = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.28, 0.18, 0.16, 12),
+          new THREE.MeshStandardMaterial({ color: 0x8b4513, roughness: 0.7 })
+        );
+        bowl.position.y = 0.09;
+        g.add(bowl);
+
+        const flame = new THREE.Mesh(
+          new THREE.ConeGeometry(0.09, 0.34, 8),
+          new THREE.MeshBasicMaterial({ color: 0xffdd75 })
+        );
+        flame.position.y = 0.32;
+        g.add(flame);
+
+        const halo = new THREE.Sprite(glowSpriteMat);
+        halo.position.y = 0.34;
+        halo.scale.set(1.5, 1.5, 1);
+        g.add(halo);
+
+        g.position.set(x, 0.1 + dropFromHeight, z);
+        riverfrontGroup.add(g);
+
+        diyas.push({
+          mesh: g,
+          flame,
+          vx: 0.02 + Math.random() * 0.025,
+          phase: Math.random() * Math.PI * 2,
+          falling: dropFromHeight > 0
+        });
+
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.25, 0.34, 24),
+          new THREE.MeshBasicMaterial({
+            color: 0xffc878,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.8
+          })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(x, 0.08, z);
+        riverfrontGroup.add(ring);
+        ripples.push({ mesh: ring, age: 0 });
+      }
+
+      for (let i = 0; i < 24; i++) {
+        spawnDiya((Math.random() - 0.5) * 90, 2 + Math.random() * 48, 0);
+      }
+
+      /* ==================== MAHADEV PIND INNER SANCTUM ==================== */
+      const floor = new THREE.Mesh(
+        new THREE.CylinderGeometry(11, 11, 0.5, 32),
+        new THREE.MeshStandardMaterial({ map: graniteTex, roughness: 0.35, metalness: 0.25 })
+      );
+      floor.position.y = -0.25;
+      sanctumGroup.add(floor);
+
+      const wall = new THREE.Mesh(
+        new THREE.CylinderGeometry(11, 11, 12, 32, 1, true),
+        new THREE.MeshStandardMaterial({ map: sandstoneTex, side: THREE.BackSide, roughness: 0.9 })
+      );
+      wall.position.y = 5.7;
+      sanctumGroup.add(wall);
+
+      const yoni = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.6, 2.9, 1.0, 32),
+        new THREE.MeshStandardMaterial({ color: 0x3b3532, roughness: 0.55 })
+      );
+      yoni.position.y = 0.5;
+      sanctumGroup.add(yoni);
+
+      const shivMat = new THREE.MeshStandardMaterial({
+        map: graniteTex,
+        bumpMap: graniteTex,
+        bumpScale: 0.08,
+        color: 0x16171f,
+        roughness: 0.1,
+        metalness: 0.55,
+        emissive: 0x1a1420,
+        emissiveIntensity: 0.28
+      });
+      const shivBody = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.18, 2.25, 32), shivMat);
+      shivBody.position.y = 1.9;
+      sanctumGroup.add(shivBody);
+      const shivTop = new THREE.Mesh(new THREE.SphereGeometry(1.06, 32, 24), shivMat);
+      shivTop.position.y = 3.0;
+      sanctumGroup.add(shivTop);
+
+      // Ornate Brass Trishul
+      const trishulGroup = new THREE.Group();
+      trishulGroup.position.set(-2.6, 0, -1.6);
+      trishulGroup.rotation.z = -0.08;
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 6.2, 10), goldMat);
+      shaft.position.y = 3.1;
+      trishulGroup.add(shaft);
+      const midProng = new THREE.Mesh(new THREE.ConeGeometry(0.11, 1.15, 8), goldMat);
+      midProng.position.y = 6.7;
+      trishulGroup.add(midProng);
+      [-0.45, 0.45].forEach((px) => {
+        const prong = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.85, 8), goldMat);
+        prong.position.set(px, 6.35, 0);
+        prong.rotation.z = px > 0 ? -0.35 : 0.35;
+        trishulGroup.add(prong);
+      });
+      const crossBar = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.055, 8, 20, Math.PI), goldMat);
+      crossBar.rotation.z = Math.PI;
+      crossBar.position.y = 6.1;
+      trishulGroup.add(crossBar);
+      sanctumGroup.add(trishulGroup);
+
+      // Warm sanctum light + orbiting aarti lamp
+      const sanctumLight = new THREE.PointLight(0xffa64d, 3.2, 26);
+      sanctumLight.position.set(0, 6.5, 2.5);
+      sanctumGroup.add(sanctumLight);
+
+      const aartiLamp = new THREE.Group();
+      const lampBowl = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), goldMat);
+      aartiLamp.add(lampBowl);
+      const lampLight = new THREE.PointLight(0xffb347, 2.6, 14);
+      aartiLamp.add(lampLight);
+      aartiLamp.visible = false;
+      sanctumGroup.add(aartiLamp);
+
+      // Hanging Brass Bell
+      const bellPivot = new THREE.Group();
+      bellPivot.position.set(2.4, 8.2, 1.8);
+      const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.8, 8), goldMat);
+      chain.position.y = -1.4;
+      bellPivot.add(chain);
+      const bellMesh = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.9, 16), goldMat);
+      bellMesh.position.y = -3.0;
+      bellPivot.add(bellMesh);
+      sanctumGroup.add(bellPivot);
+
+      let bellSwing = 0;
+      let aartiOrbitActive = false;
+      const petals = [];
+
+      function playBellChime() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const actx = new AudioCtx();
+          const osc = actx.createOscillator();
+          const gain = actx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(660, actx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(652, actx.currentTime + 2.4);
+          gain.gain.setValueAtTime(0.24, actx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0008, actx.currentTime + 2.5);
+          osc.connect(gain);
+          gain.connect(actx.destination);
+          osc.start();
+          osc.stop(actx.currentTime + 2.5);
+        } catch (e) {}
+      }
+
+      /* ==================== CAMERA VIEWS ==================== */
+      let activeView = "ghats";
+      const locationText = document.getElementById("location-text");
+      const sanctumActions = document.getElementById("sanctum-actions");
+
+      function setView(view) {
+        activeView = view;
+        document.querySelectorAll(".dock-btn[data-view]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.view === view);
+        });
+
+        if (view === "mahadev") {
+          riverfrontGroup.visible = false;
+          sanctumGroup.visible = true;
+          sanctumActions.classList.add("visible");
+          locationText.textContent = "KASHI // MAHADEV PIND SANCTUM";
+          camera.position.set(0, 4.2, -39.5);
+          controls.target.set(0, 2.4, -48);
+        } else if (view === "aarti") {
+          riverfrontGroup.visible = true;
+          sanctumGroup.visible = false;
+          sanctumActions.classList.remove("visible");
+          locationText.textContent = "KASHI // DASHASHWAMEDH AARTI";
+          camera.position.set(0, 3.6, 12);
+          controls.target.set(0, 3.0, -10);
+        } else {
+          riverfrontGroup.visible = true;
+          sanctumGroup.visible = false;
+          sanctumActions.classList.remove("visible");
+          locationText.textContent = "KASHI // GANGA GHATS";
+          camera.position.set(0, 14, 48);
+          controls.target.set(0, 3.5, -10);
+        }
+        controls.update();
+      }
+
+      document.querySelectorAll(".dock-btn[data-view]").forEach((btn) => {
+        btn.addEventListener("click", () => setView(btn.dataset.view));
+      });
+
+      document.getElementById("btn-diya").addEventListener("click", () => {
+        if (activeView === "mahadev") setView("ghats");
+        spawnDiya((Math.random() - 0.5) * 32, 6 + Math.random() * 18, 4.5);
+      });
+
+      document.getElementById("btn-flowers").addEventListener("click", () => {
+        const colors = [0xff8c1a, 0xffd11a, 0xd92646];
+        for (let i = 0; i < 18; i++) {
+          const p = new THREE.Mesh(
+            new THREE.SphereGeometry(0.11, 6, 6),
+            new THREE.MeshBasicMaterial({ color: colors[i % colors.length] })
+          );
+          p.position.set((Math.random() - 0.5) * 3.2, 6.2 + Math.random() * 1.5, (Math.random() - 0.5) * 3.2);
+          sanctumGroup.add(p);
+          petals.push({ mesh: p, vy: 0.03 + Math.random() * 0.03 });
+        }
+      });
+
+      document.getElementById("btn-bell").addEventListener("click", () => {
+        bellSwing = 0.55;
+        playBellChime();
+      });
+
+      document.getElementById("btn-aarti").addEventListener("click", () => {
+        aartiOrbitActive = !aartiOrbitActive;
+        aartiLamp.visible = aartiOrbitActive;
+      });
+
+      // Tap river to drop a diya
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      renderer.domElement.addEventListener("pointerdown", (ev) => {
+        if (activeView === "mahadev") return;
+        pointer.x = (ev.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(ev.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObject(waterMesh);
+        if (hits.length > 0) {
+          spawnDiya(hits[0].point.x, hits[0].point.z, 3.2);
+        }
+      });
+
+      /* ==================== UI TOGGLE & QUESTION OVERLAY ==================== */
+      document.getElementById("ui-toggle").addEventListener("click", () => {
+        document.body.classList.toggle("ui-hidden");
+      });
+
+      const overlay = document.getElementById("overlay");
+      const questionView = document.getElementById("question-view");
+      const dossierView = document.getElementById("dossier-view");
+      const arena = document.getElementById("contract-arena");
+      const btnYes = document.getElementById("btn-yes");
+      const btnNo = document.getElementById("btn-no");
+      const modalLog = document.getElementById("modal-log");
+
+      document.getElementById("btn-question").addEventListener("click", () => {
+        overlay.classList.add("open");
+      });
+      document.getElementById("close-modal").addEventListener("click", () => {
+        overlay.classList.remove("open");
+      });
+      document.getElementById("btn-back-kashi").addEventListener("click", () => {
+        overlay.classList.remove("open");
+      });
+
+      const dodgeLines = [
+        "Error 403: 'NO' path removed by engineer.",
+        "Nice try. Distance override prevents exit.",
+        "Rerouting Nagpur → Delhi directly to YES.",
+        "Not letting you leave."
+      ];
+      let dodgeCount = 0;
+
+      function dodgeNo(e) {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        const ar = arena.getBoundingClientRect();
+        const br = btnNo.getBoundingClientRect();
+        const pad = 10;
+        const maxX = Math.max(pad, ar.width - br.width - pad);
+        const maxY = Math.max(pad, ar.height - br.height - pad);
+        btnNo.classList.add("runaway");
+        btnNo.style.left = `${Math.floor(Math.random() * maxX)}px`;
+        btnNo.style.top = `${Math.floor(Math.random() * maxY)}px`;
+        modalLog.textContent = dodgeLines[dodgeCount % dodgeLines.length];
+        dodgeCount++;
+        btnYes.style.transform = `scale(${Math.min(1.24, 1 + dodgeCount * 0.04)})`;
+      }
+
+      btnNo.addEventListener("mouseenter", dodgeNo);
+      btnNo.addEventListener("touchstart", dodgeNo, { passive: false });
+      btnNo.addEventListener("click", dodgeNo);
+
+      btnYes.addEventListener("click", () => {
+        questionView.classList.add("hidden");
+        dossierView.classList.remove("hidden");
+      });
+
+      /* ==================== ANIMATION LOOP ==================== */
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+
+        // Animate flowing Ganga water ripples
+        for (let i = 0; i < waterPos.count; i++) {
+          const x = waterPos.getX(i);
+          const z = waterPos.getZ(i);
+          const y =
+            Math.sin(x * 0.14 + t * 1.4) * 0.16 +
+            Math.cos(z * 0.18 + t * 1.1) * 0.12;
+          waterPos.setY(i, y);
+        }
+        waterPos.needsUpdate = true;
+
+        // Drift & drop diyas
+        for (const d of diyas) {
+          if (d.falling) {
+            d.mesh.position.y -= 0.14;
+            if (d.mesh.position.y <= 0.1) {
+              d.mesh.position.y = 0.1;
+              d.falling = false;
+            }
+          } else {
+            d.mesh.position.x += d.vx;
+            if (d.mesh.position.x > 58) d.mesh.position.x = -58;
+            d.mesh.position.y = 0.12 + Math.sin(t * 2 + d.phase) * 0.04;
+          }
+          d.flame.scale.y = 1 + Math.sin(t * 12 + d.phase) * 0.2;
+        }
+
+        // Expand water ripples
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const r = ripples[i];
+          r.age += 0.025;
+          r.mesh.scale.setScalar(1 + r.age * 3.8);
+          r.mesh.material.opacity = Math.max(0, 0.8 - r.age * 0.45);
+          if (r.mesh.material.opacity <= 0.01) {
+            riverfrontGroup.remove(r.mesh);
+            ripples.splice(i, 1);
+          }
+        }
+
+        // Dashashwamedh aarti stands
+        aartiStands.forEach((s) => {
+          s.pivot.rotation.z = Math.sin(t * 1.8 + s.phase) * 0.22;
+          s.flame.scale.y = 1 + Math.sin(t * 10 + s.phase) * 0.18;
+          s.light.intensity = 2.4 + Math.sin(t * 8 + s.phase) * 0.55;
+        });
+
+        // Fluttering temple flags
+        flags.forEach((f) => {
+          f.mesh.rotation.y = Math.sin(t * 3.2 + f.phase) * 0.28;
+        });
+
+        // Bell swing & Aarti orbit in Mahadev sanctum
+        if (bellSwing > 0.005) {
+          bellPivot.rotation.z = Math.sin(t * 8) * bellSwing;
+          bellSwing *= 0.985;
+        } else {
+          bellPivot.rotation.z *= 0.92;
+        }
+
+        if (aartiOrbitActive) {
+          aartiLamp.position.set(
+            Math.cos(t * 1.8) * 3.0,
+            2.6 + Math.sin(t * 3.6) * 0.3,
+            Math.sin(t * 1.8) * 3.0
+          );
+        }
+
+        for (let i = petals.length - 1; i >= 0; i--) {
+          const p = petals[i];
+          p.mesh.position.y -= p.vy;
+          if (p.mesh.position.y < 1.15) {
+            sanctumGroup.remove(p.mesh);
+            petals.splice(i, 1);
+          }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      window.onload = function () {
+        setView("ghats");
+        animate();
+      };
+    })();
+  </script>
+</body>
+</html>
